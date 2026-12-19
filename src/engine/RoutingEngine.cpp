@@ -93,7 +93,7 @@ int RoutingEngine::cost_to_priority(double cost) const {
 // Guarantees:
 // - Failed nodes and links are never selected.
 // - Lowest cost path is discovered.
-// - Unreachable destinations are explicitly reported.
+// - Unreachable destinations are explicitly reported. 
 // - Link queues and packet states are never mutated.
 RoutingEngine::Route RoutingEngine::find_route(const model::NetworkGraph& graph,
                                                 int source_id, int destination_id) const {

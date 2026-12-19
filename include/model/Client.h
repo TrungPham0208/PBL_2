@@ -12,7 +12,6 @@ namespace model {
 class Client : public Node {
 public:
     Client(int id, string name);
-
     string get_type() const override;
 };
 
