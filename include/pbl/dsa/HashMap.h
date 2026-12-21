@@ -134,7 +134,7 @@ bool HashMap<Key, Value>::empty() const {
     return size_ == 0;
 }
 
-// The final const means this function promises not to change any objects here.
+
 template <typename Key, typename Value>
 int HashMap<Key, Value>::bucket_index(Key key) const {
     hash<Key> calculator;
