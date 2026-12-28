@@ -10,6 +10,7 @@
 #include <QDateTime>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QDir>
 #include <QFileDialog>
 #include <QFormLayout>
 #include <QGroupBox>
@@ -298,14 +299,17 @@ QWidget* MainWindow::create_top_toolbar() {
     btn_export_exp_ = new QPushButton("Export Experiment", bar_box);
 
     connect(btn_save_cfg_, &QPushButton::clicked, this, [this]() {
+        QDir().mkpath("data/configs");
         QString file = QFileDialog::getSaveFileName(this, "Save Topology Config", "data/configs/topology.json", "JSON (*.json)");
         if (!file.isEmpty()) handle_save_config(file.toStdString());
     });
     connect(btn_load_cfg_, &QPushButton::clicked, this, [this]() {
+        QDir().mkpath("data/configs");
         QString file = QFileDialog::getOpenFileName(this, "Load Topology Config", "data/configs", "JSON (*.json)");
         if (!file.isEmpty()) handle_load_config(file.toStdString());
     });
     connect(btn_export_exp_, &QPushButton::clicked, this, [this]() {
+        QDir().mkpath("data/experiments");
         QString file = QFileDialog::getSaveFileName(this, "Export Experiment Results", "data/experiments/results.json", "JSON (*.json)");
         if (!file.isEmpty()) handle_export_experiment_results(file.toStdString());
     });
@@ -1107,12 +1111,22 @@ void MainWindow::handle_save_config(const std::string& file_path) {
 
 void MainWindow::handle_load_config(const std::string& file_path) {
     try {
-        engine::FileStorageEngine::SimulationConfig cfg = storage_engine_.load_config(file_path);
+        engine::FileStorageEngine::SimulationConfig cfg;
+        try {
+            cfg = storage_engine_.load_config(file_path);
+        } catch (const std::exception&) {
+            // Also allow loading topology from exported ExperimentResult JSONs (which nest under "configuration")
+            engine::FileStorageEngine::ExperimentResult exp = storage_engine_.load_experiment_result(file_path);
+            cfg = exp.config;
+        }
         handle_reset_simulation();
         graph_ = model::NetworkGraph();
         storage_engine_.apply_config_to_graph(cfg, graph_);
+        canvas_->set_network_graph(&graph_);
+        active_source_id_ = cfg.source_client_id;
+        active_destination_id_ = cfg.destination_client_id;
         topology_modified_manually_ = true;
-        canvas_->update_layout();
+        canvas_->reset_layout();
         refresh_client_combos();
         canvas_->update();
         update_route_display();
